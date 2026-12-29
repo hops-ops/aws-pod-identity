@@ -59,6 +59,7 @@
 {{- $roleSpec := $spec.role | default dict }}
 {{- $associationSpec := $spec.association | default dict }}
 {{- $roleExternalName := $roleSpec.externalName | default "" }}
+{{- $roleForProvider := $roleSpec.forProvider | default dict }}
 {{- $associationExternalName := $associationSpec.externalName | default "" }}
 {{- $associationCreate := true }}
 {{- if hasKey $associationSpec "create" }}
@@ -90,6 +91,7 @@
         "prefix" $rolePrefix
         "nameOverride" $roleNameOverride
         "externalName" $roleExternalName
+        "forProvider" $roleForProvider
         "inlinePolicies" $inlinePolicies
         "managedPolicyArns" $managedPolicyArns
         "permissionsBoundaryArn" $permissionsBoundaryArn

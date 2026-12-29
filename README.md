@@ -201,6 +201,38 @@ spec:
         ...
 ```
 
+### Observe Only, With Zero Planned Change
+
+To prove an existing role and association match before managing them, import
+with `managementPolicies: ["Observe"]` and state what is in AWS today:
+
+- `role.externalName`: the role's name in AWS. `association.externalName`: the
+  association id (`a-...`).
+- `role.forProvider`: each key replaces the whole value the composition writes
+  for that key (`assumeRolePolicy`, `inlinePolicy`, `managedPolicyArns`,
+  `permissionsBoundary`, `tags`) or adds one it does not write (`path`,
+  `description`, ...). `forProvider.tags` is the complete tag map of the role:
+  it replaces `Name`, the `hops.ops.com.ai/*` tags and `spec.tags`. Use
+  `tags: {}` for a role with no tags. Leave `forProvider` out to keep the
+  composition's values.
+
+```yaml
+spec:
+  managementPolicies: ["Observe"]
+  role:
+    externalName: legacy-external-dns-pod-identity
+    forProvider:
+      path: /eks/
+      tags:
+        Team: platform
+  association:
+    externalName: a-0123456789abcdef0
+```
+
+See `examples/podidentities/import-observe.yaml`. Managed policies are the
+role's `managedPolicyArns`; this package renders no separate policy
+attachments.
+
 ### Getting External Names
 
 After initial creation (or to find existing resources):

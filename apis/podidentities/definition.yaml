@@ -180,6 +180,23 @@ spec:
                     externalName:
                       type: string
                       description: External name of existing IAM role to import. Leave empty to create new. The external name is the role name (not ARN).
+                    forProvider:
+                      type: object
+                      description: >-
+                        Overrides for the IAM Role's forProvider. Each key
+                        replaces the whole value the composition writes for
+                        that key (assumeRolePolicy, inlinePolicy,
+                        managedPolicyArns, permissionsBoundary, tags) or adds
+                        one it does not write (path, description, ...). tags
+                        is the complete tag map ({} for none): it replaces the
+                        Name and hops.ops.com.ai tags and spec.tags on the
+                        role.
+                      x-kubernetes-preserve-unknown-fields: true
+                      properties:
+                        tags:
+                          type: object
+                          additionalProperties:
+                            type: string
                 association:
                   type: object
                   description: Pod Identity Association configuration.

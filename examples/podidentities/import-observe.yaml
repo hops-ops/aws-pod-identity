@@ -1,0 +1,36 @@
+# Observe an existing IAM role and Pod Identity Association without changing
+# them.
+#
+# - managementPolicies ["Observe"]: nothing is created, updated or deleted.
+# - role.externalName is the role's name in AWS, association.externalName the
+#   association id (a-...).
+# - role.forProvider states what the role looks like today wherever that is
+#   not what the composition would write. tags is the whole tag map of the
+#   role and replaces Name, hops.ops.com.ai/* and spec.tags.
+apiVersion: aws.hops.ops.com.ai/v1alpha1
+kind: PodIdentity
+metadata:
+  name: external-dns
+  namespace: example-env
+spec:
+  managementPolicies: ["Observe"]
+  clusterName: legacy
+  region: us-west-2
+  providerConfigRef:
+    name: workloads
+    kind: ProviderConfig
+  serviceAccount:
+    namespace: external-dns
+    name: external-dns
+  role:
+    externalName: legacy-external-dns-pod-identity
+    forProvider:
+      path: /eks/
+      description: "external-dns: Route 53 records for legacy"
+      tags:
+        "aws:cloudformation:stack-name": legacy-pod-identity-external-dns
+        Team: platform
+  association:
+    externalName: a-0123456789abcdef0
+  managedPolicyArns:
+    - arn:aws:iam::123456789012:policy/teams/platform/ExternalDNS
