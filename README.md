@@ -215,6 +215,11 @@ with `managementPolicies: ["Observe"]` and state what is in AWS today:
   it replaces `Name`, the `hops.ops.com.ai/*` tags and `spec.tags`. Use
   `tags: {}` for a role with no tags. Leave `forProvider` out to keep the
   composition's values.
+- `association.forProvider`: the same for the association
+  (`disableSessionTags`, `policy`, `tags`, `targetRoleArn`). The composition
+  writes none of these, so what the live association has must be stated, or the
+  provider removes it once it manages the association. `tags` is its complete
+  tag map; `spec.tags` does not reach the association.
 
 ```yaml
 spec:
@@ -227,9 +232,15 @@ spec:
         Team: platform
   association:
     externalName: a-0123456789abcdef0
+    forProvider:
+      disableSessionTags: true
+      targetRoleArn: arn:aws:iam::210987654321:role/dns-zone-editor
+      tags:
+        Team: platform
 ```
 
-See `examples/podidentities/import-observe.yaml`. Managed policies are the
+See `examples/podidentities/import-observe.yaml` and
+`examples/podidentities/import-observe-association.yaml`. Managed policies are the
 role's `managedPolicyArns`; this package renders no separate policy
 attachments.
 

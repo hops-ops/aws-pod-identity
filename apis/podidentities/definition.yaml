@@ -208,6 +208,22 @@ spec:
                     externalName:
                       type: string
                       description: External name of existing Pod Identity Association to import. Leave empty to create new. Format is the association ID.
+                    forProvider:
+                      type: object
+                      description: >-
+                        Overrides for the PodIdentityAssociation's
+                        forProvider. Each key replaces the whole value the
+                        composition writes for that key or adds one it does
+                        not write (disableSessionTags, policy, tags,
+                        targetRoleArn). tags is the complete tag map of the
+                        association: the composition writes none, and
+                        spec.tags does not reach it.
+                      x-kubernetes-preserve-unknown-fields: true
+                      properties:
+                        tags:
+                          type: object
+                          additionalProperties:
+                            type: string
                 tags:
                   type: object
                   description: Custom tags applied to all AWS resources. Merged with default tags (hops.ops.com.ai/managed, hops.ops.com.ai/podidentity).

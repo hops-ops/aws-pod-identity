@@ -1,0 +1,34 @@
+# Observe an existing Pod Identity Association that has more than a role: its
+# pods assume a role of another account, under a session policy and without
+# session tags.
+#
+# association.forProvider states all of that, and the association's whole tag
+# map ({} for none). The composition writes none of it, so what is left out
+# here is what the provider would remove once it manages the association.
+apiVersion: aws.hops.ops.com.ai/v1alpha1
+kind: PodIdentity
+metadata:
+  name: zone-editor
+  namespace: example-env
+spec:
+  managementPolicies: ["Observe"]
+  clusterName: legacy
+  region: us-west-2
+  providerConfigRef:
+    name: workloads
+    kind: ProviderConfig
+  serviceAccount:
+    namespace: external-dns
+    name: zone-editor
+  role:
+    externalName: legacy-zone-editor
+    forProvider:
+      tags: {}
+  association:
+    externalName: a-0123456789abcdef1
+    forProvider:
+      disableSessionTags: true
+      policy: '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"sts:AssumeRole","Resource":"*"}]}'
+      targetRoleArn: arn:aws:iam::210987654321:role/dns-zone-editor
+      tags:
+        Team: platform

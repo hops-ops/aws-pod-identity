@@ -37,6 +37,10 @@ spec:
       matchLabels:
         hops.ops.com.ai/podidentity: {{ $state.podIdentity.name }}
     serviceAccount: {{ $state.podIdentity.serviceAccount.name }}
+    {{- /* association.forProvider: each key replaces the whole value written above. */}}
+    {{- range $key, $value := $state.podIdentity.association.forProvider }}
+    {{ $key | toJson }}: {{ $value | toJson }}
+    {{- end }}
 {{- end }}
 
 # ==============================================================================

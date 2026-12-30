@@ -18,7 +18,8 @@ EXAMPLES := \
 	examples/podidentities/full-schema.yaml:: \
 	examples/podidentities/full-schema.yaml::examples/test/mocks/observed-resources/full/steps/1/ \
 	examples/podidentities/full-schema.yaml::examples/test/mocks/observed-resources/full/steps/2/ \
-	examples/podidentities/import-observe.yaml::
+	examples/podidentities/import-observe.yaml:: \
+	examples/podidentities/import-observe-association.yaml::
 
 clean:
 	rm -rf _output

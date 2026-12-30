@@ -1,8 +1,9 @@
 import models.io.upbound.dev.meta.v1alpha1 as metav1alpha1
 
 # Importing an existing pod identity role with managementPolicies ["Observe"]
-# must plan no change: role.forProvider replaces what the composition writes,
-# key by key (tags: the whole tag map of the role).
+# must plan no change: role.forProvider and association.forProvider replace
+# what the composition writes, key by key (tags: the whole tag map of that one
+# resource).
 #
 # This package renders no RolePolicyAttachment: managed policies are the
 # role's managedPolicyArns, so there is no attachment to find by external name.
@@ -31,6 +32,14 @@ _stamped = {
 }
 
 _test = lambda name: str, overrides: {str:}, roleForProvider: {str:} -> any {
+    _composed(name, overrides, "iam.aws.m.upbound.io/v1beta1", "Role", roleForProvider)
+}
+
+_association_test = lambda name: str, overrides: {str:}, forProvider: {str:} -> any {
+    _composed(name, overrides, "eks.aws.m.upbound.io/v1beta1", "PodIdentityAssociation", forProvider)
+}
+
+_composed = lambda name: str, overrides: {str:}, apiVersion: str, kind: str, forProvider: {str:} -> any {
     metav1alpha1.CompositionTest {
         metadata.name = name
         spec = {
@@ -51,10 +60,10 @@ _test = lambda name: str, overrides: {str:}, roleForProvider: {str:} -> any {
             }
             assertResources = [
                 {
-                    apiVersion = "iam.aws.m.upbound.io/v1beta1"
-                    kind = "Role"
+                    apiVersion = apiVersion
+                    kind = kind
                     metadata.name = "prod-loki"
-                    spec.forProvider = roleForProvider
+                    spec.forProvider = forProvider
                 }
             ]
         }
@@ -108,6 +117,43 @@ _items = [
         "(length(managedPolicyArns))" = 1
         tags = _stamped
         "(length(tags))" = len(_stamped)
+    })
+
+    # association.forProvider adds what the composition does not write; its
+    # tags are the association's whole tag map, which spec.tags never reaches.
+    _association_test("import-association-forprovider", {
+        managementPolicies = ["Observe"]
+        association = {
+            externalName = "a-0123456789abcdef0"
+            forProvider = {
+                disableSessionTags = True
+                policy = """{"Version":"2012-10-17","Statement":[]}"""
+                targetRoleArn = "arn:aws-us-gov:iam::210987654321:role/teams/platform/loki"
+                tags = _odd_tags
+            }
+        }
+    }, {
+        clusterName = "prod"
+        namespace = "observability"
+        serviceAccount = "loki"
+        disableSessionTags = True
+        policy = """{"Version":"2012-10-17","Statement":[]}"""
+        targetRoleArn = "arn:aws-us-gov:iam::210987654321:role/teams/platform/loki"
+        tags = _odd_tags
+        "(length(tags))" = len(_odd_tags)
+    })
+
+    # A key the composition writes is replaced.
+    _association_test("import-association-forprovider-replaces", {
+        managementPolicies = ["Observe"]
+        association = {externalName = "a-0123456789abcdef0", forProvider.serviceAccount = "loki-canary"}
+    }, {
+        serviceAccount = "loki-canary"
+    })
+
+    # No forProvider: the association gets what it always has, and no tags.
+    _association_test("association-forprovider-absent-unchanged", {}, {
+        "(sort(keys(@)))" = ["clusterName", "namespace", "region", "roleArnSelector", "serviceAccount"]
     })
 ]
 

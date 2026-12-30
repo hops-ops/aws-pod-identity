@@ -61,6 +61,7 @@
 {{- $roleExternalName := $roleSpec.externalName | default "" }}
 {{- $roleForProvider := $roleSpec.forProvider | default dict }}
 {{- $associationExternalName := $associationSpec.externalName | default "" }}
+{{- $associationForProvider := $associationSpec.forProvider | default dict }}
 {{- $associationCreate := true }}
 {{- if hasKey $associationSpec "create" }}
   {{- $associationCreate = $associationSpec.create }}
@@ -100,6 +101,7 @@
         "name" $podIdentityAssociationName
         "create" $associationCreate
         "externalName" $associationExternalName
+        "forProvider" $associationForProvider
       )
     )
   )

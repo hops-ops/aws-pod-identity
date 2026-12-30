@@ -38,7 +38,8 @@ jobs:
           { "example": "examples/podidentities/full-schema.yaml" },
           { "example": "examples/podidentities/full-schema.yaml", "observed_resources": "examples/test/mocks/observed-resources/full/steps/1/" },
           { "example": "examples/podidentities/full-schema.yaml", "observed_resources": "examples/test/mocks/observed-resources/full/steps/2/" },
-          { "example": "examples/podidentities/import-observe.yaml" }
+          { "example": "examples/podidentities/import-observe.yaml" },
+          { "example": "examples/podidentities/import-observe-association.yaml" }
         ]
       api_path: apis/podidentities
       error_on_missing_schemas: true
