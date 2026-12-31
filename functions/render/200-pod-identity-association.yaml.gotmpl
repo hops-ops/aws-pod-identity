@@ -1,18 +1,18 @@
 # code: language=yaml
 #
-# Pod Identity Association
+# Pod Identity Associations: one for each service account that gets the role
 # Depends on: 005-state-podidentity ($state.podIdentity)
 #
-{{- if $state.podIdentity.association.create }}
+{{- range $association := $state.podIdentity.associations }}
 ---
 apiVersion: eks.aws.m.upbound.io/v1beta1
 kind: PodIdentityAssociation
 metadata:
-  name: {{ $state.podIdentity.association.name }}
+  name: {{ $association.name }}
   annotations:
-    {{ setResourceNameAnnotation "pod-identity-association" }}
-    {{- if $state.podIdentity.association.externalName }}
-    crossplane.io/external-name: {{ $state.podIdentity.association.externalName }}
+    {{ setResourceNameAnnotation $association.resourceName }}
+    {{- if $association.externalName }}
+    crossplane.io/external-name: {{ $association.externalName }}
     {{- end }}
   labels: {{ $state.podIdentity.labels | toJson }}
 spec:
@@ -30,30 +30,30 @@ spec:
     {{- if $state.podIdentity.clusterNameSelector }}
     clusterNameSelector: {{ $state.podIdentity.clusterNameSelector | toJson }}
     {{- end }}
-    namespace: {{ $state.podIdentity.serviceAccount.namespace }}
+    namespace: {{ $association.serviceAccount.namespace }}
     region: {{ $state.podIdentity.region }}
     roleArnSelector:
       matchControllerRef: true
       matchLabels:
         hops.ops.com.ai/podidentity: {{ $state.podIdentity.name }}
-    serviceAccount: {{ $state.podIdentity.serviceAccount.name }}
+    serviceAccount: {{ $association.serviceAccount.name }}
     {{- /* association.forProvider: each key replaces the whole value written above. */}}
-    {{- range $key, $value := $state.podIdentity.association.forProvider }}
+    {{- range $key, $value := $association.forProvider }}
     {{ $key | toJson }}: {{ $value | toJson }}
     {{- end }}
-{{- end }}
 
 # ==============================================================================
 # Usage: Role protected by PodIdentityAssociation
 # ==============================================================================
-{{- if and $state.podIdentity.association.create $state.observed.role.ready $state.observed.association.ready }}
+{{- $observed := get $state.observed.associations $association.resourceName | default dict }}
+{{- if and $state.observed.role.ready $observed.ready }}
 ---
 apiVersion: protection.crossplane.io/v1beta1
 kind: Usage
 metadata:
-  name: {{ $state.podIdentity.name }}-delete-association-before-role
+  name: {{ $association.usageName }}
   annotations:
-    {{ setResourceNameAnnotation "usage-delete-association-before-role" }}
+    {{ setResourceNameAnnotation $association.usageResourceName }}
 spec:
   replayDeletion: true
   of:
@@ -65,5 +65,6 @@ spec:
     apiVersion: eks.aws.m.upbound.io/v1beta1
     kind: PodIdentityAssociation
     resourceRef:
-      name: {{ $state.podIdentity.association.name }}
+      name: {{ $association.name }}
+{{- end }}
 {{- end }}

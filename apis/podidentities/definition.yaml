@@ -135,7 +135,7 @@ spec:
                     - "*"
                 serviceAccount:
                   type: object
-                  description: Target Kubernetes service account.
+                  description: Target Kubernetes service account. For more than one, see additionalServiceAccounts.
                   properties:
                     name:
                       type: string
@@ -146,6 +146,51 @@ spec:
                   required:
                     - name
                     - namespace
+                additionalServiceAccounts:
+                  type: array
+                  description: >-
+                    Further Kubernetes service accounts that get the same IAM
+                    role. Each gets a Pod Identity Association of its own, in
+                    the cluster and region of this resource. The order does
+                    not matter: names come from namespace and name. Do not
+                    repeat serviceAccount here: EKS takes one association per
+                    service account of a cluster.
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - namespace
+                    - name
+                  items:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                        description: Name of the Kubernetes service account.
+                      namespace:
+                        type: string
+                        description: Namespace containing the Kubernetes service account.
+                      association:
+                        type: object
+                        description: Configuration of this service account's Pod Identity Association.
+                        properties:
+                          externalName:
+                            type: string
+                            description: External name of existing Pod Identity Association to import. Leave empty to create new. Format is the association ID.
+                          forProvider:
+                            type: object
+                            description: >-
+                              Overrides for this PodIdentityAssociation's
+                              forProvider, with the meaning of
+                              spec.association.forProvider. That one does not
+                              reach this association, nor does spec.tags.
+                            x-kubernetes-preserve-unknown-fields: true
+                            properties:
+                              tags:
+                                type: object
+                                additionalProperties:
+                                  type: string
+                    required:
+                      - name
+                      - namespace
                 inlinePolicy:
                   type: array
                   description: Exclusive set of IAM inline policies to associate with the role.
@@ -199,12 +244,12 @@ spec:
                             type: string
                 association:
                   type: object
-                  description: Pod Identity Association configuration.
+                  description: Configuration of the Pod Identity Association of serviceAccount.
                   properties:
                     create:
                       type: boolean
                       default: true
-                      description: Whether to create a standalone Pod Identity Association. Disable this when another resource, such as an EKS Addon, owns the association.
+                      description: Whether to create a standalone Pod Identity Association for serviceAccount. Disable this when another resource, such as an EKS Addon, owns the association. The associations of additionalServiceAccounts are created either way.
                     externalName:
                       type: string
                       description: External name of existing Pod Identity Association to import. Leave empty to create new. Format is the association ID.
@@ -240,7 +285,12 @@ spec:
               properties:
                 podIdentity:
                   type: object
-                  description: Freeform field containing status information for the pod identity association.
+                  description: >-
+                    Freeform field containing status information for the role
+                    and its pod identity associations. association is that of
+                    serviceAccount; additionalAssociations has one entry
+                    (namespace, serviceAccount, name, id, roleArn, ready) for
+                    each of additionalServiceAccounts.
                   x-kubernetes-preserve-unknown-fields: true
           required:
             - spec

@@ -67,6 +67,18 @@
   {{- $associationCreate = $associationSpec.create }}
 {{- end }}
 
+# Further service accounts of the same role
+{{- $additionalServiceAccounts := list }}
+{{- range $account := ($spec.additionalServiceAccounts | default list) }}
+  {{- $accountAssociation := $account.association | default dict }}
+  {{- $additionalServiceAccounts = append $additionalServiceAccounts (dict
+    "name" $account.name
+    "namespace" $account.namespace
+    "externalName" ($accountAssociation.externalName | default "")
+    "forProvider" ($accountAssociation.forProvider | default dict)
+  ) }}
+{{- end }}
+
 # ==============================================================================
 # Initialize $state namespace
 # ==============================================================================
@@ -85,6 +97,7 @@
         "name" ($serviceAccount.name | default "")
         "namespace" ($serviceAccount.namespace | default "")
       )
+      "additionalServiceAccounts" $additionalServiceAccounts
       "clusterNameRef" $clusterNameRef
       "clusterNameSelector" $clusterNameSelector
       "role" (dict

@@ -17,7 +17,6 @@
   "managementPolicies" $eff.managementPolicies
   "labels" $eff.labels
   "tags" $eff.tags
-  "serviceAccount" $eff.serviceAccount
   "clusterNameRef" $eff.clusterNameRef
   "clusterNameSelector" $eff.clusterNameSelector
 }}
@@ -36,14 +35,51 @@
 {{- $podIdentity = set $podIdentity "role" $role }}
 
 # ==============================================================================
-# Association slice
+# Association slices: spec.serviceAccount's, unless association.create is
+# false, and one for each entry of spec.additionalServiceAccounts
 # ==============================================================================
-{{- $association := dict
-  "name" $eff.association.name
-  "create" $eff.association.create
-  "externalName" $eff.association.externalName
-  "forProvider" $eff.association.forProvider
-}}
-{{- $podIdentity = set $podIdentity "association" $association }}
+{{- $associations := list }}
+{{- if $eff.association.create }}
+  {{- $associations = append $associations (dict
+    "resourceName" "pod-identity-association"
+    "name" $eff.association.name
+    "usageResourceName" "usage-delete-association-before-role"
+    "usageName" (printf "%s-delete-association-before-role" $eff.name)
+    "serviceAccount" $eff.serviceAccount
+    "externalName" $eff.association.externalName
+    "forProvider" $eff.association.forProvider
+  ) }}
+{{- end }}
+
+{{- /*
+  Everything an additional association is named by comes from its namespace and
+  service account, never from its place in the list.
+
+  In the composition resource names a dot joins the two: a namespace has none,
+  so no two service accounts share one. These names have no length limit.
+
+  Kubernetes names stay within 63 characters: the readable part is cut (54 for
+  the association, 23 of the XR's name for the Usage), a "-" or "." the cut
+  leaves at its end is dropped, and 8 hex digits of a SHA-256 over the whole
+  text follow. The digits are always there, because with hyphens alone a-b/c
+  and a/b-c, or two long names, would come out the same.
+*/}}
+{{- $additionalAssociations := list }}
+{{- range $account := $eff.additionalServiceAccounts }}
+  {{- $key := printf "%s.%s" $account.namespace $account.name }}
+  {{- $hash := printf "%s/%s" $eff.association.name $key | sha256sum | trunc 8 }}
+  {{- $readable := printf "%s-%s-%s" $eff.association.name $account.namespace $account.name | trunc 54 | trimAll "-." }}
+  {{- $additionalAssociations = append $additionalAssociations (dict
+    "resourceName" (printf "pod-identity-association-%s" $key)
+    "name" (printf "%s-%s" $readable $hash)
+    "usageResourceName" (printf "usage-delete-association-%s-before-role" $key)
+    "usageName" (printf "%s-delete-association-%s-before-role" ($eff.name | trunc 23 | trimAll "-.") $hash)
+    "serviceAccount" (dict "name" $account.name "namespace" $account.namespace)
+    "externalName" $account.externalName
+    "forProvider" $account.forProvider
+  ) }}
+{{- end }}
+{{- $podIdentity = set $podIdentity "additionalAssociations" $additionalAssociations }}
+{{- $podIdentity = set $podIdentity "associations" (concat $associations $additionalAssociations) }}
 
 {{- $state = set $state "podIdentity" $podIdentity }}

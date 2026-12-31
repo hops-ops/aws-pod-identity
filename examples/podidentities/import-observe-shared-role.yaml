@@ -1,0 +1,48 @@
+# Observe an existing IAM role that three service accounts of one cluster have,
+# each through a Pod Identity Association of its own.
+#
+# The role is stated once. serviceAccount is one of the three; the others go in
+# additionalServiceAccounts, each with its association id and, in forProvider,
+# what the composition does not write. spec.association is about
+# serviceAccount's association only.
+apiVersion: aws.hops.ops.com.ai/v1alpha1
+kind: PodIdentity
+metadata:
+  name: batch
+  namespace: example-env
+spec:
+  managementPolicies: ["Observe"]
+  clusterName: legacy
+  region: us-west-2
+  providerConfigRef:
+    name: workloads
+    kind: ProviderConfig
+  serviceAccount:
+    namespace: batch
+    name: exporter
+  role:
+    externalName: legacy-batch
+    forProvider:
+      tags:
+        Team: platform
+  association:
+    externalName: a-0123456789abcdef0
+    forProvider:
+      tags: {}
+  additionalServiceAccounts:
+    - namespace: batch
+      name: importer
+      association:
+        externalName: a-0123456789abcdef1
+        forProvider:
+          tags:
+            Team: platform
+    - namespace: batch
+      name: scheduler
+      association:
+        externalName: a-0123456789abcdef2
+        forProvider:
+          disableSessionTags: true
+          tags: {}
+  managedPolicyArns:
+    - arn:aws:iam::123456789012:policy/teams/platform/Batch
