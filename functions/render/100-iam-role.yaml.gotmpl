@@ -55,4 +55,8 @@ spec:
     permissionsBoundary: {{ $state.podIdentity.role.permissionsBoundaryArn }}
     {{- end }}
     tags: {{ merge (dict "Name" $state.podIdentity.role.name) $state.podIdentity.tags | toJson }}
+    {{- /* role.forProvider: each key replaces the whole value written above. */}}
+    {{- range $key, $value := $state.podIdentity.role.forProvider }}
+    {{ $key | toJson }}: {{ $value | toJson }}
+    {{- end }}
 

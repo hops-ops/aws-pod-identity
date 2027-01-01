@@ -1,18 +1,35 @@
 # code: language=yaml
 #
 # Compute $state.status from observed state
-# Depends on: 001-002 ($state.observed.role, $state.observed.association)
+# Depends on: 001-002 ($state.observed.role, $state.observed.associations),
+# 005 ($state.podIdentity.additionalAssociations)
 #
 
 {{- $eff := $state.spec.effective }}
 {{- $obs := $state.observed }}
 
 # Overall readiness
+{{- $association := get $obs.associations "pod-identity-association" | default dict }}
 {{- $associationReady := true }}
 {{- if $eff.association.create }}
-  {{- $associationReady = $obs.association.ready | default false }}
+  {{- $associationReady = $association.ready | default false }}
 {{- end }}
 {{- $ready := and ($obs.role.ready | default false) $associationReady }}
+
+{{- $additionalAssociations := list }}
+{{- range $additional := $state.podIdentity.additionalAssociations }}
+  {{- $observed := get $obs.associations $additional.resourceName | default dict }}
+  {{- $additionalReady := $observed.ready | default false }}
+  {{- $ready = and $ready $additionalReady }}
+  {{- $additionalAssociations = append $additionalAssociations (dict
+    "namespace" $additional.serviceAccount.namespace
+    "serviceAccount" $additional.serviceAccount.name
+    "name" $additional.name
+    "id" ($observed.id | default "")
+    "roleArn" (($observed.roleArn | default "") | default ($obs.role.arn | default "Pending"))
+    "ready" $additionalReady
+  ) }}
+{{- end }}
 
 # Compute status values
 {{- $state = set $state "status" (dict
@@ -31,10 +48,11 @@
   "association" (dict
     "name" $eff.association.name
     "create" $eff.association.create
-    "id" ($obs.association.id | default "")
-    "roleArn" (($obs.association.roleArn | default "") | default ($obs.role.arn | default "Pending"))
+    "id" ($association.id | default "")
+    "roleArn" (($association.roleArn | default "") | default ($obs.role.arn | default "Pending"))
     "ready" $associationReady
   )
+  "additionalAssociations" $additionalAssociations
   "spec" (dict
     "raw" $state.spec.raw
     "effective" $eff

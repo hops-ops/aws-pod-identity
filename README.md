@@ -79,6 +79,36 @@ spec:
   roleNameOverride: my-role # Or specify exact name
 ```
 
+### Several Service Accounts, One Role
+
+Give further service accounts of the same cluster the role as well:
+
+```yaml
+spec:
+  serviceAccount:
+    name: loki-read
+    namespace: observability
+  additionalServiceAccounts:
+    - name: loki-write
+      namespace: observability
+    - name: loki-backup
+      namespace: maintenance
+```
+
+Each entry gets a Pod Identity Association of its own. Its name comes from the
+cluster, this resource, and the namespace and name of the service account, so
+the order of the list does not matter. Every association is deleted before the
+role, the XR is Ready once all of them are, and
+`status.podIdentity.additionalAssociations` has the id, role ARN and readiness
+of each.
+
+- A service account can have one association per cluster: do not list the one in
+  `serviceAccount` again.
+- Moving a service account between `serviceAccount` and the list replaces its
+  association: the old one is deleted, and EKS takes the new one after that.
+- `association` (`create`, `externalName`, `forProvider`) is about
+  `serviceAccount` only. With `create: false` the listed ones are still created.
+
 ### Permissions Boundaries
 
 Enforce security boundaries on the IAM role:
@@ -200,6 +230,69 @@ spec:
       policy: |
         ...
 ```
+
+### Observe Only, With Zero Planned Change
+
+To prove an existing role and association match before managing them, import
+with `managementPolicies: ["Observe"]` and state what is in AWS today:
+
+- `role.externalName`: the role's name in AWS. `association.externalName`: the
+  association id (`a-...`).
+- `role.forProvider`: each key replaces the whole value the composition writes
+  for that key (`assumeRolePolicy`, `inlinePolicy`, `managedPolicyArns`,
+  `permissionsBoundary`, `tags`) or adds one it does not write (`path`,
+  `description`, ...). `forProvider.tags` is the complete tag map of the role:
+  it replaces `Name`, the `hops.ops.com.ai/*` tags and `spec.tags`. Use
+  `tags: {}` for a role with no tags. Leave `forProvider` out to keep the
+  composition's values.
+- `association.forProvider`: the same for the association
+  (`disableSessionTags`, `policy`, `tags`, `targetRoleArn`). The composition
+  writes none of these, so what the live association has must be stated, or the
+  provider removes it once it manages the association. `tags` is its complete
+  tag map; `spec.tags` does not reach the association.
+
+```yaml
+spec:
+  managementPolicies: ["Observe"]
+  role:
+    externalName: legacy-external-dns-pod-identity
+    forProvider:
+      path: /eks/
+      tags:
+        Team: platform
+  association:
+    externalName: a-0123456789abcdef0
+    forProvider:
+      disableSessionTags: true
+      targetRoleArn: arn:aws:iam::210987654321:role/dns-zone-editor
+      tags:
+        Team: platform
+```
+
+A role that several associations of one cluster use is stated once. One of its
+service accounts is `serviceAccount`, the others are
+`additionalServiceAccounts`, each with an `association.externalName` and
+`association.forProvider` of its own, which mean what they mean above:
+
+```yaml
+spec:
+  additionalServiceAccounts:
+    - namespace: batch
+      name: importer
+      association:
+        externalName: a-0123456789abcdef1
+        forProvider:
+          tags: {}
+```
+
+A role with associations in more than one cluster cannot be stated: a
+PodIdentity has one cluster, and two of them would both own the role.
+
+See `examples/podidentities/import-observe.yaml`,
+`examples/podidentities/import-observe-association.yaml` and
+`examples/podidentities/import-observe-shared-role.yaml`. Managed policies are the
+role's `managedPolicyArns`; this package renders no separate policy
+attachments.
 
 ### Getting External Names
 

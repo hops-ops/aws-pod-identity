@@ -29,3 +29,14 @@ status:
       id: {{ $s.association.id | quote }}
       roleArn: {{ $s.association.roleArn | quote }}
       ready: {{ $s.association.ready }}
+    {{- if $s.additionalAssociations }}
+    additionalAssociations:
+      {{- range $association := $s.additionalAssociations }}
+      - namespace: {{ $association.namespace | quote }}
+        serviceAccount: {{ $association.serviceAccount | quote }}
+        name: {{ $association.name | quote }}
+        id: {{ $association.id | quote }}
+        roleArn: {{ $association.roleArn | quote }}
+        ready: {{ $association.ready }}
+      {{- end }}
+    {{- end }}
